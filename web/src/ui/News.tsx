@@ -17,10 +17,15 @@ export function News({ view, game }: { view: View; game: Game }) {
       {text && <p>{text}</p>}
       {verdict && <p className="verdict">{verdict}</p>}
       {view.holding && (
-        <button className="continue" onClick={() => game.carryOn()}>
-          Continue
-          <i style={{ width: `${view.held * 100}%` }} />
-        </button>
+        <div className="hold">
+          <button className="timer" onClick={() => game.toggleTimer()}>
+            {view.timerStopped ? 'Restart timer' : 'Stop timer'}
+          </button>
+          <button className="continue" onClick={() => game.carryOn()}>
+            Continue
+            {!view.timerStopped && <i style={{ width: `${view.held * 100}%` }} />}
+          </button>
+        </div>
       )}
     </div>
   )

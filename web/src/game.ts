@@ -1,8 +1,8 @@
 import type { Stage } from './map/stage'
 import { Race } from './planner/race'
 import type { RoadData } from './planner/roads'
-import { summarise } from './planner/summary'
-import type { Summary } from './planner/summary'
+import { progressAt, summarise } from './planner/summary'
+import type { Progress, Summary } from './planner/summary'
 import type { Answer, Place, Problem, ProblemKind, Trip } from './planner/types'
 import { SCHEDULE } from './planner/week'
 import { serverPlan } from './server'
@@ -33,10 +33,14 @@ export interface View {
   holding: boolean
   /** From 0 to 1, how much of the hold is over. */
   held: number
+  /** Whether the visitor stopped the timer, so the hold lasts until they continue. */
+  timerStopped: boolean
   event: Event | null
   events: Problem[]
+  /** The whole week as it is planned now. */
   summaries: [Summary, Summary]
-  delivered: [number, number]
+  /** What has happened up to now. */
+  progress: [Progress, Progress]
   orders: number
   tripsTried: number
   /** Savings of the weeks finished since the page was opened. */
@@ -126,10 +130,11 @@ export class Game {
       speed: this.view?.speed ?? 1,
       holding: false,
       held: 0,
+      timerStopped: false,
       event: null,
       events: [],
       summaries: this.summaries(),
-      delivered: [0, 0],
+      progress: this.progress(),
       orders: this.race.week.world.orders.length,
       tripsTried: 0,
       results: this.view?.results ?? [],
@@ -170,10 +175,17 @@ export class Game {
       events: [...this.view.events, problem],
       holding: true,
       held: 0,
+      timerStopped: false,
       notice: null,
       summaries: this.summaries(),
+      progress: this.progress(),
       orders: this.race.week.world.orders.length,
     })
+  }
+
+  /** Stops the timer of a problem, to read it in peace, or lets it run again. */
+  toggleTimer(): void {
+    if (this.view.holding) this.show({ timerStopped: !this.view.timerStopped })
   }
 
   carryOn(): void {
@@ -187,7 +199,7 @@ export class Game {
   jump(time: number): void {
     this.time = time
     this.pending = this.pending.filter((next) => next.time > time)
-    this.show({ time, delivered: this.delivered() })
+    this.show({ time, progress: this.progress() })
     this.stage?.redraw()
   }
 
@@ -197,7 +209,7 @@ export class Game {
     const { phase, holding, playing, speed } = this.view
     if (phase === 'planning') this.keepPlanning(now)
     else if (holding) {
-      this.hold -= seconds
+      if (!this.view.timerStopped) this.hold -= seconds
       if (this.hold <= 0) this.carryOn()
     } else if (playing) {
       this.time += seconds * HOURS_PER_SECOND * speed
@@ -209,7 +221,7 @@ export class Game {
       this.lastShown = now
       this.show({
         time: this.time,
-        delivered: this.delivered(),
+        progress: this.progress(this.view.phase === 'finished' ? Infinity : this.time),
         held: this.view.holding ? 1 - this.hold / HOLD_SECONDS : 0,
       })
     }
@@ -264,7 +276,7 @@ export class Game {
       phase: 'finished',
       playing: false,
       time: this.time,
-      delivered: this.delivered(),
+      progress: this.progress(Infinity),
       event: null,
       results: [...this.view.results, 1 - planned.cost / standard.cost],
     })
@@ -280,14 +292,8 @@ export class Game {
     return [summarise(this.race.standard), summarise(this.race.planned)]
   }
 
-  private delivered(): [number, number] {
-    const count = (trips: Trip[]) =>
-      trips.reduce(
-        (sum, trip) =>
-          sum + trip.log.filter((e) => e.activity === 'unload' && e.end <= this.time).length,
-        0,
-      )
-    return [count(this.race.standard), count(this.race.planned)]
+  private progress(time = this.time): [Progress, Progress] {
+    return [progressAt(this.race.standard, time), progressAt(this.race.planned, time)]
   }
 
   private show(change: Partial<View>): void {

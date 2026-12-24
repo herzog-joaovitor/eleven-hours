@@ -78,7 +78,7 @@ function RaceView({ data }: { data: MapData }) {
       <main>
         <section className="side standard">
           <h2>
-            Standard planning <span>{money(view.summaries[0].cost)}</span>
+            Standard planning <span>{money(view.progress[0].cost)}</span>
           </h2>
           <div className="map" ref={standardMap} />
           <AnswerCard side={0} view={view} nameOf={game.nameOf} />
@@ -86,7 +86,7 @@ function RaceView({ data }: { data: MapData }) {
         <Middle view={view} game={game} />
         <section className="side planned">
           <h2>
-            Eleven Hours <span>{money(view.summaries[1].cost)}</span>
+            Eleven Hours <span>{money(view.progress[1].cost)}</span>
           </h2>
           <div className="map" ref={plannedMap} />
           <AnswerCard side={1} view={view} nameOf={game.nameOf} />

@@ -31,6 +31,28 @@ test('a new order arrives, both sides answer, and the week goes on', async ({ pa
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
 })
 
+test('the money counts up while the week plays', async ({ page }) => {
+  const spent = page.locator('.standard h2 span')
+  await expect(spent).toHaveText('R$ 0')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  const read = async () => Number((await spent.innerText()).replace(/\D/g, ''))
+  await expect.poll(read).toBeGreaterThan(0)
+  const early = await read()
+  await expect.poll(read).toBeGreaterThan(early)
+})
+
+test('stopping the timer keeps a problem open until the visitor continues', async ({ page }) => {
+  await page.evaluate(() => window.game.jump(30))
+  await page.getByRole('button', { name: 'Closed road' }).click()
+  await page.getByRole('button', { name: 'Stop timer' }).click()
+  // Longer than the timer would have run.
+  await page.waitForTimeout(16_000)
+  await expect(page.getByRole('button', { name: 'Restart timer' })).toBeVisible()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+})
+
 test('visitors can close a road and reach the end of the week', async ({ page }) => {
   await page.evaluate(() => window.game.jump(30))
   await page.getByRole('button', { name: 'Closed road' }).click()
@@ -55,7 +77,14 @@ test('nothing is cut off sideways', async ({ page }) => {
 test('the maps never cover the words', async ({ page }) => {
   // The maps let clicks through, which would hide the fault this looks for.
   await page.addStyleTag({ content: '.app canvas { pointer-events: auto !important }' })
-  for (const selector of ['.saved', 'table', '.news', '.causes', '.standard .answer']) {
+  for (const selector of [
+    '.saved',
+    'table',
+    '.news',
+    '.causes',
+    '.standard h2',
+    '.standard .answer',
+  ]) {
     const part = page.locator(selector)
     await part.scrollIntoViewIfNeeded()
     const onTop = await part.evaluate((element) => {

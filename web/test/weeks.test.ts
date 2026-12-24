@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { audit } from '../src/planner/audit'
 import { Race } from '../src/planner/race'
-import { summarise } from '../src/planner/summary'
+import { progressAt, summarise } from '../src/planner/summary'
 import type { Trip } from '../src/planner/types'
 import { SCHEDULE } from '../src/planner/week'
 import { roadData } from './data'
@@ -44,6 +44,34 @@ describe('random weeks', () => {
     })
     expect(results[0]).toEqual(results[1])
   })
+})
+
+test('money is counted as the week goes on, through every problem', () => {
+  const race = run(3)
+  const spent = (time: number) =>
+    [race.standard, race.planned].map((trips) => progressAt(trips, time).cost)
+  expect(spent(0)).toEqual([0, 0])
+  let before = spent(0)
+  const pending = SCHEDULE.slice()
+  for (let time = 1; time <= 200; time++) {
+    while (pending.length && pending[0].time <= time) {
+      const next = pending.shift()!
+      const paid = spent(next.time)
+      race.disturb(next.kind, next.time)
+      // A problem changes what comes next. It can't change what was already paid.
+      spent(next.time).forEach((cost, side) => expect(cost).toBeCloseTo(paid[side], 3))
+    }
+    const now = spent(time)
+    now.forEach((cost, side) => expect(cost).toBeGreaterThanOrEqual(before[side] - 1e-6))
+    before = now
+  }
+  for (const trips of [race.standard, race.planned]) {
+    const { cost, truckHours, km } = summarise(trips)
+    const end = progressAt(trips, Infinity)
+    expect(end.cost).toBeCloseTo(cost, 3)
+    expect(end.truckHours).toBeCloseTo(truckHours, 3)
+    expect(end.km).toBeCloseTo(km, 3)
+  }
 })
 
 test('a new order goes to exactly one truck on each side', () => {

@@ -6,7 +6,10 @@ Plans a week of truck deliveries across Brazil, and shows what a good plan is wo
 
 Both maps get the same trucks, the same random orders and the same trouble on the road. The left side follows
 simple rules of thumb. The right side uses the planner in this repo. When an order comes in, a road closes or a customer runs
-late, the clock stops, and each side shows which truck it sends, by which road, and what that costs.
+late, the clock stops, and each side shows which truck it sends, by which road, and what that costs. The week goes on by
+itself after a few seconds, unless you stop the timer to read.
+
+The money on screen is what each side has spent so far, counted as the trucks drive.
 
 The name comes from the law. A truck driver in Brazil must rest 11 hours a day, in one piece. Where those hours fall
 decides whether a truck reaches a gate while it is open, so the planner chooses routes and rests together.
