@@ -33,6 +33,13 @@ services:
       ALLOWED_ORIGINS: https://elevenhours.joaovitor-herzog.com
     depends_on:
       db: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, /app/health.sh]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
 
   # Connects out to Cloudflare, which is how the page reaches the app.
   tunnel:
@@ -41,7 +48,8 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN}
-    depends_on: [app]
+    depends_on:
+      app: { condition: service_healthy }
 
 volumes:
   db:

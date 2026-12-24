@@ -64,8 +64,27 @@ jobs:
           java-version: 21
           cache: maven
       - run: mvn -B -ntp verify
-      - run: docker build -f Dockerfile ..
-      - run: docker compose -f ../deploy/compose.yaml config --quiet
-        env:
-          DB_PASSWORD: test
-          TUNNEL_TOKEN: test
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: deploy
+    env:
+      DB_PASSWORD: test
+      TUNNEL_TOKEN: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./setup.test.sh
+      - run: docker compose config --quiet
+      - name: Start it as on the server, without the tunnel
+        run: docker compose up --build --detach --wait --wait-timeout 180 app
+      - name: It plans a week and remembers it
+        shell: bash
+        run: |
+          ask() { docker run --rm --network eleven-hours_default curlimages/curl:8.17.0 -fsS "http://app:8080$1"; }
+          ask /api/weeks/3 | tee week.json | jq -e '.plannedCost < .standardCost'
+          ask /api/weeks/3 | cmp - week.json
+          ask /api/stats | jq -e '.weeks == 1'
+      - if: failure()
+        run: docker compose logs

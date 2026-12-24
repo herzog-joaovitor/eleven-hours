@@ -107,7 +107,8 @@ Then start the page with `VITE_API_URL=http://localhost:8080 npm run dev`.
 | `GET /api/stats`        | How the planner has done over all saved weeks |
 | `GET /actuator/health`  | Whether the server and its database are well  |
 
-[How it is hosted](deploy/README.md).
+Every push to `main` is tested on GitHub, and goes live by itself once the tests pass.
+[How it is hosted, tested and updated](deploy/README.md).
 
 ## Data
 

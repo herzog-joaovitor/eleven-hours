@@ -1,4 +1,5 @@
 *
 !server/pom.xml
 !server/src
+!server/health.sh
 !web/public/data/roads.json
