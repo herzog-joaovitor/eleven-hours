@@ -16,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration
 class RoadMap {
   /** Raise this when a rule or a cost changes, so that weeks saved under the old one are planned again. */
-  private static final String RULES_VERSION = "1";
+  private static final String RULES_VERSION = "2";
 
   /** Names everything a saved plan depends on. */
   record PlannerVersion(String name) {}

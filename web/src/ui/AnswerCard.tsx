@@ -117,6 +117,10 @@ function explain({ change, problem, planned, nameOf }: ChangeProps, truck: numbe
       const then = stops.length > 1 ? ' and then carries on with its list' : ''
       return `is the closest, so it goes to ${name} next${then}.`
     }
+    if (!before[truck].stops.length) {
+      const { warehouse, start } = answer.trips[truck]
+      return `was parked in ${nameOf(warehouse)}. It leaves ${dayAndTime(start)} and goes to ${name}.`
+    }
     const i = stops.indexOf(problem.place)
     const where =
       stops.length === 1

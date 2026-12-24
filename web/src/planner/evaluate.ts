@@ -32,6 +32,8 @@ export interface EvaluateOptions {
   earlySleep: boolean
   /** How many half-finished versions to keep after each stop. */
   width?: number
+  /** How much a late truck counts, from 0 to 1. */
+  lateWeight?: number
 }
 
 interface Draft {
@@ -45,7 +47,7 @@ export function evaluate(
   origin: Origin,
   warehouse: Place,
   stops: Place[],
-  { departures, earlySleep, width = 6 }: EvaluateOptions,
+  { departures, earlySleep, width = 6, lateWeight = 1 }: EvaluateOptions,
 ): Plan {
   const { hours, km } = world.roads
   let best: Plan | null = null
@@ -81,7 +83,7 @@ export function evaluate(
 
     for (const { clock, sleepFirst } of drafts) {
       const cost = RATES.truckHour * (clock.time - (origin.began ?? start)) + RATES.km * clock.km
-      const score = cost + lateness(clock.time)
+      const score = cost + lateness(clock.time, lateWeight)
       if (!best || score < best.score)
         best = { stops, sleepFirst, start, end: clock.time, km: clock.km, cost, score }
     }

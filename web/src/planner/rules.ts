@@ -35,4 +35,11 @@ export const TRUCKS = [0, 0, 0, 1, 2, 2, 3, 3, 4] as const
 export const WAREHOUSES = 5
 
 /** What a late truck adds to a plan's score. It steers the planner and is never shown as money. */
-export const lateness = (end: number) => (end > HOME_BY ? 2000 + 500 * (end - HOME_BY) : 0)
+export const lateness = (end: number, weight = 1) =>
+  end > HOME_BY ? weight * (2000 + 500 * (end - HOME_BY)) : 0
+
+/**
+ * How much of that counts once a problem has come up. Bringing a truck home on time then costs far
+ * more real money than while the week is still being planned.
+ */
+export const LATE_WEIGHT_IN_TROUBLE = 0.25

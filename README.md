@@ -16,19 +16,20 @@ decides whether a truck reaches a gate while it is open, so the planner chooses 
 
 ## Results
 
-Over 180 random weeks, with three problems in each one:
+Over 180 random weeks, with four problems in each one:
 
 |                        | Standard | Eleven Hours |
 | ---------------------- | -------- | ------------ |
-| Typical cost of a week |          | 20% lower    |
-| Trucks used            | 9        | 7.8          |
-| Trucks home late       | 2.6      | 1.3          |
-| Average delivery       |          | 3.6 h later  |
+| Typical cost of a week |          | 21% lower    |
+| Trucks used            | 9        | 7.9          |
+| Trucks home late       | 2.6      | 1.2          |
+| Average delivery       |          | 4.5 h later  |
 | Breaks of the rest law | 0        | 0            |
 
-It was cheaper in all 180 weeks, by between 7% and 34%.
+It was cheaper in all 180 weeks, by between 6% and 35%.
 
-**What it gives up.** Orders arrive a few hours later on average, because fewer trucks do the work.
+**What it gives up.** Orders arrive a few hours later on average, because fewer trucks do the work
+and some of them leave later in the morning.
 
 **What the comparison means.** The standard side is a set of simple rules: use the nearest warehouse, give each truck one
 direction, then drive to the nearest next stop. It is not the plan of an experienced dispatcher or of another program.
@@ -46,7 +47,15 @@ Costs are example rates of R$60 for each truck hour and R$3.50 for each km, and 
    takes a few nearby orders out and puts each back where the week gets cheapest. Early on it accepts some worse weeks, so
    that it doesn't get stuck. This is known as ruin and recreate with simulated annealing.
 4. **A problem on the road** (`plannedAnswer` in the same file). What a truck has already done can't change, so the past is
-   frozen and only the rest of the week is planned again.
+   frozen and only the rest of the week is planned again. A new order may also go to a truck that is still parked at its
+   warehouse.
+
+**Fuel** counts on both sides. A truck fills up at its first rest after 600 km, which takes 20 minutes of paid, working
+time. The price of the fuel itself is part of the rate for each km. Where the fuel stations are is not modelled.
+
+**One problem can still cost Eleven Hours more than the standard side**, which happens in about a third of them. Its
+trucks are fewer and have less idle time to absorb a delay. It also pays a little extra at times to bring a truck home
+by Friday night. The whole week still comes out cheaper.
 
 A separate checker ([`audit.ts`](web/src/planner/audit.ts)) reads finished plans and looks for broken rules. It shares no
 logic with the planner. [docs/rest-law.md](docs/rest-law.md) lists each rule, its article in the law, and what is left out.
@@ -89,8 +98,7 @@ longer search. Each week is planned once and saved, so the next visitor gets it 
 planner has done over every week so far.
 
 The page never waits for it. It always plans the week itself, and takes the server's plan only if that arrives in time,
-is cheaper and breaks no rule. The gain is small: over 12 test weeks, the average saving went from 17.3% to 17.6%,
-because the page's own plan is already close.
+is cheaper and breaks no rule. The gain is small, because the page's own plan is already close.
 
 Two planners could drift apart, so a [test](server/src/test/java/com/elevenhours/planner/ParityTest.java) checks that both
 give the same stops and costs for the same week. After changing a rule, run `npm run parity` in `web`, change the Java

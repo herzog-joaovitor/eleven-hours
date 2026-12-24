@@ -1,9 +1,10 @@
-import { isAway, stopsAfter, usesRoadAfter } from './trip'
+import { isAway, isWaiting, stopsAfter, usesRoadAfter } from './trip'
 import type { Answer, Option, Problem, Trip } from './types'
 
 /** Whether a problem gets in the way of a trip. New orders are given out separately. */
 export function isAffected(trip: Trip, problem: Problem): boolean {
-  if (problem.kind === 'order' || !isAway(trip, problem.time)) return false
+  const { time } = problem
+  if (problem.kind === 'order' || !(isAway(trip, time) || isWaiting(trip, time))) return false
   return problem.kind === 'road'
     ? usesRoadAfter(trip, problem.time, problem.road)
     : stopsAfter(trip, problem.time).includes(problem.place)

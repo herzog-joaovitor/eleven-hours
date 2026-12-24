@@ -74,6 +74,40 @@ test('money is counted as the week goes on, through every problem', () => {
   }
 })
 
+test('a problem can come up before every truck has left', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const race = run(seed, 200)
+    for (const kind of ['road', 'customer', 'order'] as const) race.disturb(kind, 9.2)
+    expect(faults(race)).toEqual([])
+  }
+})
+
+test('a parked truck takes a new order when that is cheapest', () => {
+  const seeds = Array.from({ length: 30 }, (_, i) => 100 + i)
+  const sent = seeds.filter((seed) => {
+    const race = run(seed)
+    const before = race.planned
+    const [truck] = race.disturb('order', 14.3)!.planned.trucks
+    expect(faults(race)).toEqual([])
+    if (before[truck].log.length) return false
+    expect(race.planned[truck].start).toBeGreaterThanOrEqual(14.3)
+    return true
+  })
+  expect(sent.length).toBeGreaterThan(0)
+})
+
+test('trucks on both sides stop for fuel', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const race = run(seed, 200)
+    for (const { kind, time } of SCHEDULE) race.disturb(kind, time)
+    for (const trip of [...race.standard, ...race.planned]) {
+      const stops = trip.log.filter((e) => e.activity === 'fuel').map((e) => e.kmStart)
+      const legs = [...stops, trip.km].map((km, i) => km - (stops[i - 1] ?? 0))
+      expect(Math.max(...legs)).toBeLessThan(1600)
+    }
+  }
+})
+
 test('a new order goes to exactly one truck on each side', () => {
   const race = run(3)
   const result = race.disturb('order', 14.3)!

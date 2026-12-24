@@ -1,10 +1,9 @@
 import { applyAnswer, isAffected } from './answer'
 import { evaluate } from './evaluate'
-import type { Plan } from './evaluate'
+import type { EvaluateOptions, Origin, Plan } from './evaluate'
 import { shuffled } from './random'
-import { STOPS_PER_TRUCK, TRUCKS, lateness } from './rules'
-import { freezeTrip, fromWarehouse, isAway, planTrip, writeTrip } from './trip'
-import type { FrozenTrip } from './trip'
+import { LATE_WEIGHT_IN_TROUBLE, STOPS_PER_TRUCK, TRUCKS, lateness } from './rules'
+import { freezeTrip, fromWarehouse, isAway, isWaiting, planTrip, writeTrip } from './trip'
 import type { Answer, Place, Problem, Trip, World } from './types'
 
 export interface Progress {
@@ -13,6 +12,9 @@ export interface Progress {
   done: number
   tripsTried: number
 }
+
+/** Leaving later can save hours of waiting at a gate. */
+const DEPARTURES = [5, 6, 7, 8, 9, 10, 11, 12]
 
 const HOT = 900
 const COLD = 8
@@ -114,7 +116,7 @@ function insertCheapest(
 export const plannedTrips = (world: World, stops: Place[][]): Trip[] =>
   stops.map((list, truck) =>
     planTrip(world, TRUCKS[truck], list, {
-      departures: [5, 6, 7, 8],
+      departures: DEPARTURES,
       earlySleep: true,
       width: 8,
     }),
@@ -123,53 +125,68 @@ export const plannedTrips = (world: World, stops: Place[][]): Trip[] =>
 /**
  * Works out what is left of the week again. Goods are already on board, so
  * orders stay on their truck, but any truck may take a new order, visit its
- * other stops in a new sequence, and sleep somewhere else.
+ * other stops in a new sequence, and sleep somewhere else. A truck that is still
+ * at its warehouse may also leave at another hour.
  */
 export function plannedAnswer(world: World, trips: Trip[], problem: Problem): Answer {
+  const { time } = problem
   const changed = new Map<number, Trip>()
   let checked = 0
-  const solve = (truck: number, frozen: FrozenTrip, stops: Place[]) => {
-    const result = bestOrder(stops, (tried, width) => {
+  const solve = (truck: number, origin: Origin, stops: Place[], departures?: number[]) =>
+    bestOrder(stops, (tried, width) => {
       checked++
-      const options = { earlySleep: true, width }
-      return evaluate(world, frozen.origin, TRUCKS[truck], tried, options)
+      const options: EvaluateOptions = {
+        departures,
+        earlySleep: true,
+        width,
+        lateWeight: LATE_WEIGHT_IN_TROUBLE,
+      }
+      return evaluate(world, origin, TRUCKS[truck], tried, options)
     })
-    return result
+  const planAgain = (truck: number, extraStops: Place[] = []): Trip => {
+    const trip = trips[truck]
+    const warehouse = TRUCKS[truck]
+    if (isWaiting(trip, time)) {
+      const origin = fromWarehouse(world, warehouse)
+      const nextDay = Array.from({ length: 24 }, (_, i) => Math.ceil(time) + i)
+      const plan = solve(truck, origin, [...trip.stops, ...extraStops], nextDay)
+      return writeTrip(world, warehouse, origin, plan)
+    }
+    const frozen = freezeTrip(world, trip, time)
+    const plan = solve(truck, frozen.origin, [...frozen.open, ...extraStops])
+    return writeTrip(world, warehouse, frozen.origin, plan, frozen)
   }
 
   if (problem.kind !== 'order') {
     trips.forEach((trip, truck) => {
-      if (!isAffected(trip, problem)) return
-      const frozen = freezeTrip(world, trip, problem.time)
-      const plan = solve(truck, frozen, frozen.open)
-      changed.set(truck, writeTrip(world, TRUCKS[truck], frozen.origin, plan, frozen))
+      if (isAffected(trip, problem)) changed.set(truck, planAgain(truck))
     })
     return applyAnswer(trips, changed, checked)
   }
 
+  const hasRoom = (trip: Trip) =>
+    isWaiting(trip, time)
+      ? trip.stops.length < STOPS_PER_TRUCK
+      : isAway(trip, time) && freezeTrip(world, trip, time).open.length <= STOPS_PER_TRUCK
+  const worth = (trip: Trip) => trip.cost + lateness(trip.end, LATE_WEIGHT_IN_TROUBLE)
   const candidates = trips
-    .flatMap((trip, truck) => {
-      if (!isAway(trip, problem.time)) return []
-      const frozen = freezeTrip(world, trip, problem.time)
-      if (frozen.open.length > STOPS_PER_TRUCK) return []
-      const plan = solve(truck, frozen, [...frozen.open, problem.place])
-      return [{ truck, frozen, plan, extra: plan.score - trip.cost - lateness(trip.end) }]
+    .flatMap((before, truck) => {
+      if (!hasRoom(before)) return []
+      const trip = planAgain(truck, [problem.place])
+      return [{ truck, trip, extra: worth(trip) - worth(before) }]
     })
     .sort((a, b) => a.extra - b.extra)
   const [chosen] = candidates
-  if (chosen) {
-    const { truck, frozen, plan } = chosen
-    changed.set(truck, writeTrip(world, TRUCKS[truck], frozen.origin, plan, frozen))
-  }
+  if (chosen) changed.set(chosen.truck, chosen.trip)
   return applyAnswer(
     trips,
     changed,
     checked,
-    candidates.map(({ truck, plan }) => ({
+    candidates.map(({ truck, trip }) => ({
       truck,
-      extraCost: plan.cost - trips[truck].cost,
-      end: plan.end,
-      late: lateness(plan.end) > 0,
+      extraCost: trip.cost - trips[truck].cost,
+      end: trip.end,
+      late: trip.late,
     })),
   )
 }

@@ -68,7 +68,7 @@ function describe({ problem, near }: Event, nameOf: (place: number) => string) {
     case 'order':
       return {
         title: `New order from ${nameOf(problem.place)}`,
-        text: `${now} The trucks are already on the road and carry spare stock. Who should go?`,
+        text: `${now} Most trucks are already on the road and carry spare stock. Who should go?`,
       }
     case 'customer':
       return {

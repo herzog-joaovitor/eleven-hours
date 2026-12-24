@@ -11,7 +11,7 @@ record Trip(double cost, double score) {
   record Freedom(double[] departures, boolean earlySleep, int width) {
     static final Freedom STANDARD = new Freedom(new double[] {6}, false, 6);
     static final Freedom SEARCH = new Freedom(new double[] {6, 8}, true, 3);
-    static final Freedom FINAL = new Freedom(new double[] {5, 6, 7, 8}, true, 8);
+    static final Freedom FINAL = new Freedom(new double[] {5, 6, 7, 8, 9, 10, 11, 12}, true, 8);
   }
 
   /** Plays the stops forward, keeping the most promising few versions after each one. */

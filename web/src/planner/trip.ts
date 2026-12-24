@@ -247,6 +247,9 @@ export function kmAt(trip: Trip, time: number): number {
 export const isAway = (trip: Trip, time: number) =>
   trip.log.length > 0 && trip.start < time && trip.end > time + 0.5
 
+/** Whether a truck still stands at its warehouse, with or without orders to deliver. */
+export const isWaiting = (trip: Trip, time: number) => !trip.log.length || trip.start >= time
+
 export const stopsAfter = (trip: Trip, time: number): Place[] =>
   trip.log.filter((e) => e.activity === 'unload' && e.start > time).map((e) => e.place!)
 

@@ -156,9 +156,9 @@ function Fairness() {
         the nearest next stop.
       </p>
       <p>
-        In 180 random test weeks, Eleven Hours was cheaper every time. The typical saving was 20%.
-        The price is speed: the average order arrived about 4 hours later, because Eleven Hours uses
-        fewer trucks.
+        In 180 random test weeks, Eleven Hours was cheaper every time. The typical saving was 21%.
+        The price is speed: the average order arrived 4 to 5 hours later, because Eleven Hours uses
+        fewer trucks and some of them leave later.
       </p>
       {stats && stats.weeks >= ENOUGH_WEEKS && (
         <p>
