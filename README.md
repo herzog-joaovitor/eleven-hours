@@ -76,12 +76,38 @@ The browser tests need `npx playwright install chromium` once.
 - `web/src/planner` is the planner. It is plain TypeScript and knows nothing about the screen.
 - `web/src/map` draws the two maps with Three.js.
 - `web/src/ui` is the React interface, and `web/src/game.ts` runs the clock and connects everything.
+- `server` is the Java server, and `deploy` puts it online.
 - `roads` turns OpenStreetMap into the 107 KB road map the page loads.
 
-## Next
+## The server
 
-A Java and Spring Boot server with PostgreSQL, to save weeks and plan larger fleets. Today everything runs in the
-browser, and there is nothing to host but files.
+`server` is a Java and Spring Boot program with PostgreSQL. It holds the same planner written in Java, with time for a
+longer search. Each week is planned once and saved, so the next visitor gets it at once, and the page can say how the
+planner has done over every week so far.
+
+The page never waits for it. It always plans the week itself, and takes the server's plan only if that arrives in time,
+is cheaper and breaks no rule. The gain is small: over 12 test weeks, the average saving went from 17.3% to 17.6%,
+because the page's own plan is already close.
+
+Two planners could drift apart, so a [test](server/src/test/java/com/elevenhours/planner/ParityTest.java) checks that both
+give the same stops and costs for the same week. After changing a rule, run `npm run parity` in `web`, change the Java
+side, and raise `RULES_VERSION` in `RoadMap.java`.
+
+```bash
+cd server
+docker compose up -d    # PostgreSQL
+mvn spring-boot:run     # needs Java 21
+```
+
+Then start the page with `VITE_API_URL=http://localhost:8080 npm run dev`.
+
+| Address                 | Answer                                        |
+| ----------------------- | --------------------------------------------- |
+| `GET /api/weeks/{seed}` | The plan of one week, from 0 to 999999        |
+| `GET /api/stats`        | How the planner has done over all saved weeks |
+| `GET /actuator/health`  | Whether the server and its database are well  |
+
+[How it is hosted](deploy/README.md).
 
 ## Data
 

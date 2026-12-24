@@ -1,8 +1,10 @@
+import { audit } from './audit'
 import { plannedAnswer, plannedTrips, searchWeek } from './planner'
 import { seeded } from './random'
 import type { RoadData } from './roads'
 import { standardAnswer, standardStops, standardTrips } from './standard'
-import type { Answer, Problem, ProblemKind, Trip } from './types'
+import { lateness } from './rules'
+import type { Answer, Place, Problem, ProblemKind, Trip } from './types'
 import { applyProblem, findProblem, randomWeek } from './week'
 import type { Week } from './week'
 
@@ -33,6 +35,17 @@ export class Race {
     }
   }
 
+  /** Takes a plan from outside, if it breaks no rule and is cheaper than the one found here. */
+  adopt(stops: Place[][]): boolean {
+    const { world } = this.week
+    const ordered = new Set(world.orders)
+    if (!stops.flat().every((stop) => ordered.has(stop))) return false
+    const trips = plannedTrips(world, stops)
+    if (score(trips) >= score(this.planned) - 0.01 || audit(world, trips).length) return false
+    this.planned = trips
+    return true
+  }
+
   /** Something goes wrong. Both sides hear of it at the same moment. */
   disturb(
     kind: ProblemKind,
@@ -48,3 +61,5 @@ export class Race {
     return { problem, standard, planned }
   }
 }
+
+const score = (trips: Trip[]) => trips.reduce((sum, t) => sum + t.cost + lateness(t.end), 0)

@@ -1,0 +1,11 @@
+# The database for working on the server: docker compose up -d, then mvn spring-boot:run
+name: eleven-hours-dev
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: elevenhours
+      POSTGRES_PASSWORD: elevenhours
+      POSTGRES_DB: elevenhours
+    ports: ["127.0.0.1:5432:5432"]

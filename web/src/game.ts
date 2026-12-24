@@ -3,8 +3,9 @@ import { Race } from './planner/race'
 import type { RoadData } from './planner/roads'
 import { summarise } from './planner/summary'
 import type { Summary } from './planner/summary'
-import type { Answer, Problem, ProblemKind, Trip } from './planner/types'
+import type { Answer, Place, Problem, ProblemKind, Trip } from './planner/types'
 import { SCHEDULE } from './planner/week'
+import { serverPlan } from './server'
 
 export type Phase = 'planning' | 'driving' | 'finished'
 
@@ -57,6 +58,8 @@ export class Game {
   private planning: ReturnType<Race['plan']> | null = null
   private planStart = 0
   private planDone = 0
+  /** The server's plan for this week, if it arrived while the page was still planning. */
+  private fromServer: Place[][] | null = null
   private pending: { kind: ProblemKind; time: number }[] = []
   private stage: Stage | null = null
   private view!: View
@@ -106,6 +109,11 @@ export class Game {
     clearTimeout(this.autoStart)
     this.race = new Race(this.data, seed)
     this.planning = this.race.plan()
+    this.fromServer = null
+    const { race } = this
+    void serverPlan(seed).then((stops) => {
+      if (this.race === race) this.fromServer = stops
+    })
     this.planStart = performance.now()
     this.planDone = 0
     this.pending = SCHEDULE.slice()
@@ -232,8 +240,10 @@ export class Game {
         tripsTried = step.value.tripsTried
       }
     }
+    const ready = !this.planning || this.planDone >= 1
+    if (ready && this.fromServer) this.race.adopt(this.fromServer)
     if (this.race.planned !== shown) this.stage?.setTrips(1, this.race.planned)
-    if (!this.planning || this.planDone >= 1) {
+    if (ready) {
       this.show({ phase: 'driving', tripsTried, summaries: this.summaries() })
       if (!this.still)
         this.autoStart = window.setTimeout(() => {

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+target/
 test-results/
 playwright-report/
 *.tsbuildinfo
@@ -7,3 +8,4 @@ __pycache__/
 roads/work/
 .DS_Store
 .env*
+!.env.example

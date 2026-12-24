@@ -1,0 +1,23 @@
+spring:
+  application.name: eleven-hours
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/elevenhours}
+    username: ${DATABASE_USER:elevenhours}
+    password: ${DATABASE_PASSWORD:elevenhours}
+    hikari.maximum-pool-size: 4
+  mvc:
+    async.request-timeout: 20s
+    problemdetails.enabled: true
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management.endpoints.web.exposure.include: health
+
+planner:
+  searches: 4
+  rounds: 5000
+  queue: 20
+  per-hour: 60
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}

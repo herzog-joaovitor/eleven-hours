@@ -1,0 +1,47 @@
+# Self-contained: it opens no ports and shares nothing with whatever else the server runs.
+# See README.md here.
+name: eleven-hours
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: elevenhours
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      POSTGRES_DB: elevenhours
+    volumes: [db:/var/lib/postgresql]
+    mem_limit: 256m
+    healthcheck:
+      test: pg_isready -U elevenhours
+      interval: 5s
+      retries: 15
+
+  app:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: eleven-hours
+    init: true
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1 # planning is heavy, and other demos share this server
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/elevenhours
+      DATABASE_USER: elevenhours
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+      ALLOWED_ORIGINS: https://elevenhours.joaovitor-herzog.com
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Connects out to Cloudflare, which is how the page reaches the app.
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN}
+    depends_on: [app]
+
+volumes:
+  db:

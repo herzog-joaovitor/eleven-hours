@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
 import type { Game, View } from '../game'
 import type { Summary } from '../planner/summary'
 import type { ProblemKind } from '../planner/types'
+import { serverStats } from '../server'
+import type { ServerStats } from '../server'
 import { dayAndTime, money, number } from './format'
 import { News } from './News'
 
@@ -85,7 +88,12 @@ function Scoreboard({ view }: { view: View }) {
   )
 }
 
+/** Fewer than this say little. */
+const ENOUGH_WEEKS = 20
+
 function Fairness() {
+  const [stats, setStats] = useState<ServerStats | null>(null)
+  useEffect(() => void serverStats().then(setStats), [])
   return (
     <details>
       <summary>Is this a fair test?</summary>
@@ -102,6 +110,13 @@ function Fairness() {
         The price is speed: the average order arrived about 4 hours later, because Eleven Hours uses
         fewer trucks.
       </p>
+      {stats && stats.weeks >= ENOUGH_WEEKS && (
+        <p>
+          The server has now planned {stats.weeks.toLocaleString('en')} weeks for visitors, before
+          any problem comes up. Eleven Hours was cheaper in {stats.cheaper.toLocaleString('en')} of
+          them, typically by {Math.round(stats.typicalSaving * 100)}%.
+        </p>
+      )}
       <p>
         Costs are example rates: R$60 for each truck hour and R$3.50 for each km. Orders are random.
         Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.

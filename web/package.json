@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:browser": "playwright test",
+    "parity": "vite-node scripts/parity.ts",
     "benchmark": "vite-node scripts/benchmark.ts"
   },
   "dependencies": {
